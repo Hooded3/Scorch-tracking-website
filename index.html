@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Greenfields Tea — Scorch Tracker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- LOGIN / REGISTRATION PANEL -->
+<div id="login-panel" class="login-overlay">
+  <div class="login-card">
+    <div class="logo" style="justify-content:center; margin-bottom:20px">
+      <img src="greenfield.png" alt="Greenfields Tea Factory" class="logo-img" style="height:50px">
+      <div class="logo-text"><h1>Greenfields Tea</h1><p>Scorch Tracker</p></div>
+    </div>
+    <div class="fg">
+      <label>Email</label>
+      <input type="email" id="login-email" placeholder="you@example.com">
+    </div>
+    <div class="fg">
+      <label>Password</label>
+      <input type="password" id="login-password" placeholder="••••••">
+    </div>
+    <button class="btn btn-green btn-full" id="login-btn">Sign In</button>
+    <div id="login-error" class="feedback" style="display:none; margin-top:12px"></div>
+    <hr style="margin:20px 0; border-color:var(--border)">
+    <button class="btn btn-outline btn-full" id="register-btn">Create New Account</button>
+    <p class="hint" style="margin-top:16px; text-align:center">Accounts must be approved by admin</p>
+  </div>
+</div>
+
+<!-- MAIN APP (hidden until logged in) -->
+<div id="main-app" style="display:none">
+
+<div class="app">
+  <header>
+    <div class="logo">
+      <img src="greenfield.png" alt="Greenfields Tea Factory" class="logo-img"
+           onerror="this.onerror=null;this.src='greenfield.svg';">
+      <div class="logo-text">
+        <h1>Greenfields Tea Factory</h1>
+        <p>Vehicle Scorch Records &amp; Monthly Reports</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <div id="user-info" class="sync-badge" style="background:var(--surface2); color:var(--text)">👤 Loading...</div>
+      <div id="db-status" class="sync-badge">⏳ Connecting…</div>
+      <div id="clock">--</div>
+      <button id="logout-btn" class="btn btn-ghost btn-sm">🚪 Logout</button>
+    </div>
+  </header>
+
+  <nav class="nav">
+    <button class="nav-btn active" data-tab="setup">⚙ Fleet Setup</button>
+    <button class="nav-btn" data-tab="entry">✏ Daily Entry</button>
+    <button class="nav-btn" data-tab="log">📂 Records Log</button>
+    <button class="nav-btn" data-tab="reports">📊 Reports</button>
+    <button class="nav-btn" id="users-tab-btn" data-tab="users" style="display:none">👥 Users</button>
+    <button class="nav-btn" id="admin-tab-btn" data-tab="admin" style="display:none">⚙ Admin Approvals</button>
+  </nav>
+
+  <!-- SETUP TAB -->
+  <section id="tab-setup" class="tab-panel active">
+    <div class="card upload-card" id="upload-card">
+      <div class="card-header">
+        <div class="card-title"><span class="dot"></span>Fleet Spreadsheet</div>
+        <span class="badge-once">Admin only – one‑time upload</span>
+      </div>
+      <p class="hint">Upload your SCORCHE Excel file. Only the admin can perform this action. After upload, the database is locked.</p>
+      <div class="upload-zone" id="upload-zone">
+        <div class="upload-icon">📂</div>
+        <p>Click or drag &amp; drop your .xlsx or .xls file here</p>
+      </div>
+      <input type="file" id="file-input" accept=".xlsx,.xls,.csv">
+      <div id="upload-msg" style="display:none" class="upload-msg"></div>
+    </div>
+    <div class="g2" style="margin-top:18px">
+      <div class="card">
+        <div class="card-header"><div class="card-title"><span class="dot"></span>Registered Vehicles</div><button class="btn btn-outline btn-sm" id="open-add-vehicle">+ Add Vehicle</button></div>
+        <div id="vehicle-list" class="scrollable-list"><div class="empty"><div class="icon">⏳</div><p>Loading vehicles…</p></div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title"><span class="dot"></span>Registered Routes</div><button class="btn btn-outline btn-sm" id="open-add-route">+ Add Route</button></div>
+        <div id="route-list" class="scrollable-list"><div class="empty"><div class="icon">⏳</div><p>Loading routes…</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ENTRY TAB -->
+  <section id="tab-entry" class="tab-panel">
+    <div class="entry-layout">
+      <div class="card">
+        <div class="card-header"><div class="card-title"><span class="dot"></span>Record Scorch Entry</div></div>
+        <div class="fg"><label>Date</label><input type="date" id="entry-date"></div>
+        <div class="fg"><label>Registration Number</label><select id="entry-reg"><option value="">— Select vehicle —</option></select></div>
+        <div class="fg"><label>Route</label><select id="entry-route"><option value="">— Select route —</option></select></div>
+        <div class="fg"><label>Scorch Amount (kg)</label><input type="number" id="entry-scorch" placeholder="0.00" min="0" step="0.01"></div>
+        <button class="btn btn-green btn-full" id="save-entry">✓ Save Entry</button>
+        <div class="feedback" id="entry-fb"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title"><span class="dot"></span>Selected Day's Entries</div><span class="scorch-val" id="today-total"></span></div>
+        <div id="today-list"><div class="empty"><div class="icon">📋</div><p>No entries for this date yet</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LOG TAB -->
+  <section id="tab-log" class="tab-panel">
+    <div class="filter-row">
+      <select id="log-reg"><option value="">All Vehicles</option></select>
+      <input type="month" id="log-month">
+      <button class="btn btn-ghost btn-sm" id="clear-log-filters">Clear</button>
+    </div>
+    <div class="stats-row" id="log-stats"></div>
+    <div class="card no-pad"><div class="table-wrap" id="log-table"></div></div>
+  </section>
+
+  <!-- REPORTS TAB -->
+  <section id="tab-reports" class="tab-panel">
+    <div class="card">
+      <div class="card-header"><div class="card-title"><span class="dot"></span>Monthly Scorch Report</div><div class="report-actions no-print"><select id="report-month"><option value="">— Select Month —</option></select><button class="btn btn-amber btn-sm" id="print-report">🖨 Print</button><button class="btn btn-outline btn-sm" id="export-excel">⬇ Export Excel</button></div></div>
+      <div class="print-title" id="print-heading"></div><div id="report-body"><div class="empty"><div class="icon">📊</div><p>Select a month to generate the report</p></div></div>
+    </div>
+  </section>
+
+  <!-- USERS TAB (Admin only) – approved users list with revoke -->
+  <section id="tab-users" class="tab-panel">
+    <div class="card">
+      <div class="card-header"><div class="card-title"><span class="dot"></span>Approved Users</div></div>
+      <div id="approved-user-list" class="scrollable-list"><div class="empty">Loading...</div></div>
+    </div>
+  </section>
+
+  <!-- ADMIN APPROVALS TAB -->
+  <section id="tab-admin" class="tab-panel">
+    <div class="card">
+      <div class="card-header"><div class="card-title"><span class="dot"></span>Pending User Registrations</div></div>
+      <div id="pending-users-list" class="scrollable-list"><div class="empty">None</div></div>
+    </div>
+    <div class="card" style="margin-top:18px">
+      <div class="card-header"><div class="card-title"><span class="dot"></span>Pending Vehicle Additions</div></div>
+      <div id="pending-vehicles-list" class="scrollable-list"><div class="empty">None</div></div>
+    </div>
+    <div class="card" style="margin-top:18px">
+      <div class="card-header"><div class="card-title"><span class="dot"></span>Pending Route Additions</div></div>
+      <div id="pending-routes-list" class="scrollable-list"><div class="empty">None</div></div>
+    </div>
+    <div class="card" style="margin-top:18px">
+      <div class="card-header"><div class="card-title"><span class="dot"></span>Deletion Requests</div></div>
+      <div id="delete-requests-list" class="scrollable-list"><div class="empty">None</div></div>
+    </div>
+  </section>
+
+</div><!-- /app -->
+
+<!-- MODALS -->
+<div class="overlay" id="add-vehicle-modal">
+  <div class="modal">
+    <div class="modal-title">Request New Vehicle</div>
+    <p class="hint">Your request will be sent to admin for approval.</p>
+    <div class="fg"><label>Registration Number</label><input type="text" id="new-reg" placeholder="e.g. KAA 123B"></div>
+    <div class="modal-footer"><button class="btn btn-green" id="confirm-add-vehicle">Send Request</button><button class="btn btn-ghost" data-close="add-vehicle-modal">Cancel</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="add-route-modal">
+  <div class="modal">
+    <div class="modal-title">Request New Route</div>
+    <p class="hint">Your request will be sent to admin for approval.</p>
+    <div class="fg"><label>Route Name</label><input type="text" id="new-route" placeholder="e.g. FACTORY → BLOCK A"></div>
+    <div class="modal-footer"><button class="btn btn-green" id="confirm-add-route">Send Request</button><button class="btn btn-ghost" data-close="add-route-modal">Cancel</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="del-modal">
+  <div class="modal">
+    <div class="modal-title">Request Deletion</div>
+    <p class="hint">This record will not be deleted immediately. Admin must approve your request.</p>
+    <div class="modal-footer"><button class="btn btn-red" id="confirm-delete-request">Send Deletion Request</button><button class="btn btn-ghost" data-close="del-modal">Cancel</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="add-user-modal">
+  <div class="modal">
+    <div class="modal-title">Create Account</div>
+    <div class="fg"><label>Email</label><input type="email" id="new-user-email" placeholder="user@example.com"></div>
+    <div class="fg"><label>Password</label><input type="password" id="new-user-password" placeholder="min. 6 characters"></div>
+    <div class="modal-footer"><button class="btn btn-green" id="confirm-add-user">Register</button><button class="btn btn-ghost" data-close="add-user-modal">Cancel</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Firebase SDKs -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+
+</div><!-- end main-app -->
+</body>
+</html>
